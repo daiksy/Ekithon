@@ -4,17 +4,26 @@ import { fmtKm, levelOf, titleOf } from "../game.ts";
 const EARTH_KM = 40075;
 const MOON_KM = 384400;
 
-export function PlayerCard({ athlete, activities }: { athlete?: Athlete; activities: Activity[] }) {
+interface Props {
+  athlete?: Athlete;
+  /** 統計の対象にするラン (累計なら全期間、年間ならその年) */
+  activities: Activity[];
+  /** レベルと称号はタブによらず全期間の累計で決まる */
+  lifetimeKm: number;
+  year?: number;
+}
+
+export function PlayerCard({ athlete, activities, lifetimeKm, year }: Props) {
   const totalKm = activities.reduce((s, a) => s + a.distance / 1000, 0);
   const totalHours = activities.reduce((s, a) => s + a.movingTime, 0) / 3600;
-  const lv = levelOf(totalKm);
+  const lv = levelOf(lifetimeKm);
 
   return (
     <section className="panel player">
       <div className="player-main">
         {athlete?.avatar ? <img className="avatar" src={athlete.avatar} alt="" /> : <div className="avatar">🏃</div>}
         <div>
-          <div className="player-title">{titleOf(totalKm)}</div>
+          <div className="player-title">{titleOf(lifetimeKm)}</div>
           <div className="player-name">{athlete?.name ?? "ランナー"}</div>
         </div>
         <div className="level">
@@ -27,12 +36,12 @@ export function PlayerCard({ athlete, activities }: { athlete?: Athlete; activit
           <div style={{ width: `${lv.ratio * 100}%` }} />
         </div>
         <span className="muted">
-          次のレベルまで {fmtKm(lv.nextKm - totalKm)} km
+          次のレベルまで {fmtKm(lv.nextKm - lifetimeKm)} km
         </span>
       </div>
       <div className="player-stats">
         <div>
-          <span className="stat-label">累計距離</span>
+          <span className="stat-label">{year === undefined ? "累計距離" : `${year}年の距離`}</span>
           <span className="stat-value">
             {fmtKm(totalKm)}
             <small> km</small>

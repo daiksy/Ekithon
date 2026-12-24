@@ -4,11 +4,13 @@ import { CourseMap } from "./CourseMap.tsx";
 
 interface Props {
   progress: CourseProgress;
+  /** 年間チャレンジの年。開始日は1月1日固定になる */
+  year?: number;
   startDate?: string;
   onStartDateChange: (date: string | undefined) => void;
 }
 
-export function CourseDetail({ progress, startDate, onStartDateChange }: Props) {
+export function CourseDetail({ progress, year, startDate, onStartDateChange }: Props) {
   const { course, doneKm, next, completed, completedAt, arrivals } = progress;
   const reachedCount = arrivals.filter((a) => a.reachedAt).length;
 
@@ -21,19 +23,23 @@ export function CourseDetail({ progress, startDate, onStartDateChange }: Props) 
           </h2>
           <p className="muted">{course.subtitle}</p>
         </div>
-        <label className="start-date">
-          挑戦開始日
-          <input
-            type="date"
-            value={startDate ?? ""}
-            onChange={(e) => onStartDateChange(e.target.value || undefined)}
-          />
-          {startDate && (
-            <button className="link" onClick={() => onStartDateChange(undefined)}>
-              全期間
-            </button>
-          )}
-        </label>
+        {year !== undefined ? (
+          <span className="start-date">{year}/01/01 スタート</span>
+        ) : (
+          <label className="start-date">
+            挑戦開始日
+            <input
+              type="date"
+              value={startDate ?? ""}
+              onChange={(e) => onStartDateChange(e.target.value || undefined)}
+            />
+            {startDate && (
+              <button className="link" onClick={() => onStartDateChange(undefined)}>
+                全期間
+              </button>
+            )}
+          </label>
+        )}
       </header>
 
       <div className="detail-stats">

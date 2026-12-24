@@ -134,6 +134,39 @@ button.link {
   gap: 1rem;
 }
 
+/* ---- tabs ---- */
+.tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.tabs button[aria-pressed="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tabs select {
+  font: inherit;
+  margin-left: auto;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+}
+
 /* ---- progress bar ---- */
 .progress-bar {
   height: 10px;
@@ -567,6 +600,21 @@ code {
 
 .celebration-title {
   font-size: 0.95rem;
+  color: var(--gold);
+}
+
+.celebration-sections {
+  width: 100%;
+  max-height: 45vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 1rem;
+  text-align: left;
+}
+
+.celebration-sections h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
   color: var(--gold);
 }
 

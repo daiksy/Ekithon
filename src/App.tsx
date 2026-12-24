@@ -10,6 +10,7 @@ import { PlayerCard } from "./components/PlayerCard.tsx";
 import { COURSES } from "./courses.ts";
 import { computeBadges } from "./game.ts";
 import { computeProgress, resolveCourse } from "./progress.ts";
+import { runsInYear, yearsOf, yearStart } from "./year.ts";
 
 const courses = COURSES.map(resolveCourse);
 
@@ -17,6 +18,8 @@ export function App() {
   const [status, setStatus] = useState<Status>();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [settings, setSettings] = useState<Settings>({ courseStartDates: {} });
+  const [tab, setTab] = useState<"total" | "year">("total");
+  const [pickedYear, setPickedYear] = useState<number>();
   const [selectedId, setSelectedId] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -74,11 +77,24 @@ export function App() {
     else void load().catch((e: Error) => setMessage(`⚠️ ${e.message}`));
   }, [load, sync]);
 
-  const progresses = useMemo(
-    () => courses.map((c) => computeProgress(c, activities, settings.courseStartDates[c.id])),
-    [activities, settings],
+  const thisYear = new Date().getFullYear();
+  const years = useMemo(() => yearsOf(activities, thisYear), [activities, thisYear]);
+  // 年間タブで表示中の年。累計タブなら undefined
+  const year = tab === "year" ? (years.find((y) => y === pickedYear) ?? thisYear) : undefined;
+
+  const visibleRuns = useMemo(
+    () => (year === undefined ? activities : runsInYear(activities, year)),
+    [activities, year],
   );
-  const badges = useMemo(() => computeBadges(activities, progresses), [activities, progresses]);
+  const progresses = useMemo(
+    () =>
+      courses.map((c) =>
+        computeProgress(c, visibleRuns, year === undefined ? settings.courseStartDates[c.id] : yearStart(year)),
+      ),
+    [visibleRuns, settings, year],
+  );
+  const badges = useMemo(() => computeBadges(visibleRuns, progresses, year), [visibleRuns, progresses, year]);
+  const lifetimeKm = useMemo(() => activities.reduce((s, a) => s + a.distance / 1000, 0), [activities]);
   // 未選択なら挑戦中 (未完走) の最初のコースを表示
   const selected =
     progresses.find((p) => p.course.id === selectedId) ?? progresses.find((p) => !p.completed) ?? progresses.at(-1)!;
@@ -125,10 +141,28 @@ export function App() {
         <Welcome configured={status.configured} busy={busy} onDemo={() => run(async () => void (await api.demo()))} />
       ) : (
         <main className="dashboard">
-          <PlayerCard athlete={status.athlete} activities={activities} />
+          <nav className="tabs" aria-label="集計期間">
+            <button aria-pressed={tab === "total"} onClick={() => setTab("total")}>
+              累計
+            </button>
+            <button aria-pressed={tab === "year"} onClick={() => setTab("year")}>
+              年間チャレンジ
+            </button>
+            {year !== undefined && (
+              <select aria-label="年" value={year} onChange={(e) => setPickedYear(Number(e.target.value))}>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}年
+                  </option>
+                ))}
+              </select>
+            )}
+          </nav>
+          <PlayerCard athlete={status.athlete} activities={visibleRuns} lifetimeKm={lifetimeKm} year={year} />
           <CourseList progresses={progresses} selectedId={selected.course.id} onSelect={setSelectedId} />
           <CourseDetail
             progress={selected}
+            year={year}
             startDate={settings.courseStartDates[selected.course.id]}
             onStartDateChange={changeStartDate}
           />

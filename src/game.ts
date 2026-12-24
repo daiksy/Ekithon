@@ -79,10 +79,15 @@ function streakReached(runs: Activity[], days: number) {
 
 const hourOf = (a: Activity) => Number(a.startDateLocal.slice(11, 13));
 
-export function computeBadges(activities: Activity[], courses: CourseProgress[]): Badge[] {
+const TOTAL_TARGETS = [100, 500, 1000, 3000, 5000, 10000];
+const YEAR_TARGETS = [100, 500, 1000, 1500, 2000, 3000];
+
+/** year を渡すと年間チャレンジ用の文言・目標になる (activities はその年のものに絞って渡す) */
+export function computeBadges(activities: Activity[], courses: CourseProgress[], year?: number): Badge[] {
+  const span = year === undefined ? "累計" : "年間";
   const runs = [...activities].sort((a, b) => a.startDateLocal.localeCompare(b.startDateLocal));
   const badges: Badge[] = [
-    { id: "first", emoji: "👟", name: "はじめの一歩", description: "初めてのラン", earnedAt: runs[0]?.startDateLocal },
+    { id: "first", emoji: "👟", name: "はじめの一歩", description: year === undefined ? "初めてのラン" : `${year}年最初のラン`, earnedAt: runs[0]?.startDateLocal },
     { id: "10k", emoji: "🔟", name: "10K", description: "1回で10km以上走る", earnedAt: firstWhere(runs, (a) => km(a) >= 10) },
     { id: "half", emoji: "🥈", name: "ハーフ", description: "1回でハーフマラソン距離を走る", earnedAt: firstWhere(runs, (a) => km(a) >= 21.0975) },
     { id: "full", emoji: "🥇", name: "フル", description: "1回でフルマラソン距離を走る", earnedAt: firstWhere(runs, (a) => km(a) >= 42.195) },
@@ -92,11 +97,11 @@ export function computeBadges(activities: Activity[], courses: CourseProgress[])
     { id: "streak30", emoji: "☄️", name: "30日連続", description: "30日連続で走る", earnedAt: streakReached(runs, 30) },
     { id: "month100", emoji: "📅", name: "月間100km", description: "1ヶ月で100km走る", earnedAt: monthlyReached(runs, 100) },
     { id: "month200", emoji: "🗓️", name: "月間200km", description: "1ヶ月で200km走る", earnedAt: monthlyReached(runs, 200) },
-    ...[100, 500, 1000, 3000, 5000, 10000].map((t) => ({
+    ...(year === undefined ? TOTAL_TARGETS : YEAR_TARGETS).map((t) => ({
       id: `total${t}`,
       emoji: t >= 5000 ? "💎" : t >= 1000 ? "🏆" : "🎖️",
-      name: `累計${t.toLocaleString()}km`,
-      description: `累計で${t.toLocaleString()}km走る`,
+      name: `${span}${t.toLocaleString()}km`,
+      description: `${span}で${t.toLocaleString()}km走る`,
       earnedAt: cumulativeReached(runs, t),
     })),
     ...courses.map((p) => ({

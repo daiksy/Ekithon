@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import type { Celebration } from "../celebration.ts";
+import type { Celebration, CelebrationSection } from "../celebration.ts";
 import { fmtDate } from "../game.ts";
 
 const CONFETTI_COLORS = ["#fc4c02", "#fbbf24", "#fb923c", "#38bdf8", "#a78bfa", "#4ade80"];
@@ -34,8 +34,52 @@ function Confetti() {
   );
 }
 
+function Section({ section }: { section: CelebrationSection }) {
+  const { year, completions, arrivals, badges } = section;
+  return (
+    <section>
+      <h3>{year === undefined ? "累計" : `${year}年 年間チャレンジ`}</h3>
+      <ul className="celebration-list">
+        {completions.map(({ course, completedAt }) => (
+          <li key={course.id} className="completion">
+            <span className="item-emoji">🏁</span>
+            <div>
+              <strong>
+                {course.emoji} {course.title} 完走！
+              </strong>
+              <span className="muted">
+                {Math.round(course.totalKm).toLocaleString()}km を走破 ・ {fmtDate(completedAt)}
+              </span>
+            </div>
+          </li>
+        ))}
+        {arrivals.map(({ course, names, reachedAt }) => (
+          <li key={course.id}>
+            <span className="item-emoji">{course.emoji}</span>
+            <div>
+              <strong>{names.join(" → ")} に到達</strong>
+              <span className="muted">
+                {course.title} ・ {fmtDate(reachedAt)}
+              </span>
+            </div>
+          </li>
+        ))}
+        {badges.map((b) => (
+          <li key={b.id}>
+            <span className="item-emoji">{b.emoji}</span>
+            <div>
+              <strong>実績「{b.name}」を解除</strong>
+              <span className="muted">{b.description}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function CelebrationModal({ celebration, onClose }: { celebration: Celebration; onClose: () => void }) {
-  const { levelUp, newTitle, completions, arrivals, badges } = celebration;
+  const { levelUp, newTitle, sections } = celebration;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -60,41 +104,13 @@ export function CelebrationModal({ celebration, onClose }: { celebration: Celebr
           </div>
         )}
 
-        <ul className="celebration-list">
-          {completions.map(({ course, completedAt }) => (
-            <li key={course.id} className="completion">
-              <span className="item-emoji">🏁</span>
-              <div>
-                <strong>
-                  {course.emoji} {course.title} 完走！
-                </strong>
-                <span className="muted">
-                  {Math.round(course.totalKm).toLocaleString()}km を走破 ・ {fmtDate(completedAt)}
-                </span>
-              </div>
-            </li>
-          ))}
-          {arrivals.map(({ course, names, reachedAt }) => (
-            <li key={course.id}>
-              <span className="item-emoji">{course.emoji}</span>
-              <div>
-                <strong>{names.join(" → ")} に到達</strong>
-                <span className="muted">
-                  {course.title} ・ {fmtDate(reachedAt)}
-                </span>
-              </div>
-            </li>
-          ))}
-          {badges.map((b) => (
-            <li key={b.id}>
-              <span className="item-emoji">{b.emoji}</span>
-              <div>
-                <strong>実績「{b.name}」を解除</strong>
-                <span className="muted">{b.description}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {sections.length > 0 && (
+          <div className="celebration-sections">
+            {sections.map((section) => (
+              <Section key={section.year ?? "total"} section={section} />
+            ))}
+          </div>
+        )}
 
         <button className="primary" onClick={onClose} autoFocus>
           やったね！
